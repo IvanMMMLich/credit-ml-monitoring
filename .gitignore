@@ -1,0 +1,14 @@
+CLAUDE.md
+.env
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+data/raw/
+models/
+logs/
+*.log
+mlruns/
+mlflow.db
