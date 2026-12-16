@@ -30,6 +30,22 @@ poetry run pytest
 poetry run pre-commit run --all-files
 ```
 
+## Обучение базовой модели
+
+```bash
+poetry run python -m src.monitoring.train_baseline
+```
+
+Модель сохраняется в `models/catboost_v1.cbm`, отчёты — в `reports/hw5/`.
+
+Графики в `reports/hw5/`:
+
+- `metrics_comparison.png` — качество модели до и после дрейфа;
+- `confusion_matrices.png` — confusion matrix на чистых и дрейфовых данных;
+- `feature_importance.png` — топ-15 признаков (CatBoost PredictionValuesChange);
+- `eda_categorical.png` — распределения категориальных признаков (train);
+- `eda_numeric.png` — гистограммы числовых признаков (train).
+
 ## Конфигурация
 
 - Параметры проекта — в `config.yaml`.
