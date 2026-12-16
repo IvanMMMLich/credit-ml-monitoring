@@ -14,3 +14,6 @@ repos:
       - id: check-yaml
       - id: check-toml
       - id: check-added-large-files
+        # Самодостаточные HTML-отчёты Evidently (~4 МБ) — часть отчётов hw5,
+        # общий лимит хука не увеличиваем.
+        exclude: ^reports/hw5/evidently_.*\.html$

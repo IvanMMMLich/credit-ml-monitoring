@@ -46,6 +46,19 @@ poetry run python -m src.monitoring.train_baseline
 - `eda_categorical.png` — распределения категориальных признаков (train);
 - `eda_numeric.png` — гистограммы числовых признаков (train).
 
+## Отчёты Evidently
+
+```bash
+poetry run python -m src.drift.evidently_reports
+```
+
+Отчёты: `reports/hw5/evidently_clean.html`, `reports/hw5/evidently_drift.html`
+и JSON-сводки `evidently_clean_summary.json`, `evidently_drift_summary.json`.
+
+Порог Dataset Drift — `drift.evidently_drift_share` в `config.yaml` (0.15);
+вердикт в сводке — поле `dataset_drift_detected` (сравнение `share >= порог`,
+семантика evidently).
+
 ## Конфигурация
 
 - Параметры проекта — в `config.yaml`.

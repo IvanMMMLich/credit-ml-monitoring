@@ -1,0 +1,178 @@
+{
+  "n_reference": 700,
+  "n_current": 300,
+  "drifted_count": 2.0,
+  "drifted_share": 0.1,
+  "dataset_drift_share_threshold": 0.15,
+  "dataset_drift_detected": false,
+  "columns": [
+    {
+      "name": "checking_status",
+      "kind": "categorical",
+      "method": "chi-square p_value",
+      "p_value": 0.19217261595032906,
+      "threshold": 0.05,
+      "drifted": false
+    },
+    {
+      "name": "duration",
+      "kind": "numeric",
+      "method": "K-S p_value",
+      "p_value": 0.97554587355693,
+      "threshold": 0.05,
+      "drifted": false
+    },
+    {
+      "name": "credit_history",
+      "kind": "categorical",
+      "method": "chi-square p_value",
+      "p_value": 0.03338986889417755,
+      "threshold": 0.05,
+      "drifted": true
+    },
+    {
+      "name": "purpose",
+      "kind": "categorical",
+      "method": "chi-square p_value",
+      "p_value": 0.5771340156573361,
+      "threshold": 0.05,
+      "drifted": false
+    },
+    {
+      "name": "credit_amount",
+      "kind": "numeric",
+      "method": "K-S p_value",
+      "p_value": 0.582821308829381,
+      "threshold": 0.05,
+      "drifted": false
+    },
+    {
+      "name": "savings_status",
+      "kind": "categorical",
+      "method": "chi-square p_value",
+      "p_value": 0.020507961983597486,
+      "threshold": 0.05,
+      "drifted": true
+    },
+    {
+      "name": "employment",
+      "kind": "categorical",
+      "method": "chi-square p_value",
+      "p_value": 0.29427817536898904,
+      "threshold": 0.05,
+      "drifted": false
+    },
+    {
+      "name": "installment_commitment",
+      "kind": "numeric",
+      "method": "chi-square p_value",
+      "p_value": 0.7012886727888697,
+      "threshold": 0.05,
+      "drifted": false
+    },
+    {
+      "name": "personal_status",
+      "kind": "categorical",
+      "method": "chi-square p_value",
+      "p_value": 0.8610966097631766,
+      "threshold": 0.05,
+      "drifted": false
+    },
+    {
+      "name": "other_parties",
+      "kind": "categorical",
+      "method": "chi-square p_value",
+      "p_value": 0.05828862998782603,
+      "threshold": 0.05,
+      "drifted": false
+    },
+    {
+      "name": "residence_since",
+      "kind": "numeric",
+      "method": "chi-square p_value",
+      "p_value": 0.5247486143564177,
+      "threshold": 0.05,
+      "drifted": false
+    },
+    {
+      "name": "property_magnitude",
+      "kind": "categorical",
+      "method": "chi-square p_value",
+      "p_value": 0.11415959767451604,
+      "threshold": 0.05,
+      "drifted": false
+    },
+    {
+      "name": "age",
+      "kind": "numeric",
+      "method": "K-S p_value",
+      "p_value": 0.9489142351930089,
+      "threshold": 0.05,
+      "drifted": false
+    },
+    {
+      "name": "other_payment_plans",
+      "kind": "categorical",
+      "method": "chi-square p_value",
+      "p_value": 0.6487236006227552,
+      "threshold": 0.05,
+      "drifted": false
+    },
+    {
+      "name": "housing",
+      "kind": "categorical",
+      "method": "chi-square p_value",
+      "p_value": 0.6647639376670818,
+      "threshold": 0.05,
+      "drifted": false
+    },
+    {
+      "name": "existing_credits",
+      "kind": "numeric",
+      "method": "chi-square p_value",
+      "p_value": 0.17071651807362911,
+      "threshold": 0.05,
+      "drifted": false
+    },
+    {
+      "name": "job",
+      "kind": "categorical",
+      "method": "chi-square p_value",
+      "p_value": 0.5061641520267242,
+      "threshold": 0.05,
+      "drifted": false
+    },
+    {
+      "name": "num_dependents",
+      "kind": "numeric",
+      "method": "Z-test p_value",
+      "p_value": 0.2943077979369375,
+      "threshold": 0.05,
+      "drifted": false
+    },
+    {
+      "name": "own_telephone",
+      "kind": "categorical",
+      "method": "Z-test p_value",
+      "p_value": 0.6937562470928027,
+      "threshold": 0.05,
+      "drifted": false
+    },
+    {
+      "name": "foreign_worker",
+      "kind": "categorical",
+      "method": "Z-test p_value",
+      "p_value": 0.48731085574268285,
+      "threshold": 0.05,
+      "drifted": false
+    }
+  ],
+  "target": {
+    "name": "target",
+    "kind": "numeric",
+    "method": "Z-test p_value",
+    "p_value": 1.0,
+    "threshold": 0.05,
+    "drifted": false
+  }
+}
