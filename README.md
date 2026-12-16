@@ -94,6 +94,11 @@ UI Prometheus и состояние алерта: http://localhost:9090/alerts.
 Тайминги демонстрации: scrape/evaluation 5s; фаза clean 30s; `for` алерта 20s;
 фаза drift 60s; полный цикл ~90s. Остановка: `docker compose down`.
 
+## Документация ДЗ 5
+
+- [Отчёт ДЗ 5](docs/hw5_report.md) — данные, метрики, дрейф, fairness, мониторинг, ограничения;
+- [Схема пайплайна](docs/hw5_BPMN.md) — Mermaid-схема от credit-g до реакции инженера.
+
 ## Конфигурация
 
 - Параметры проекта — в `config.yaml`.
