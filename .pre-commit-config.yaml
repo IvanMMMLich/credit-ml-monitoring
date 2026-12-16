@@ -10,7 +10,11 @@ repos:
     rev: v6.0.0
     hooks:
       - id: trailing-whitespace
+        # Автоматически генерируемые отчёты Evidently не форматируем.
+        exclude: ^reports/hw5/evidently_.*\.(html|json)$
       - id: end-of-file-fixer
+        # Автоматически генерируемые отчёты Evidently не форматируем.
+        exclude: ^reports/hw5/evidently_.*\.(html|json)$
       - id: check-yaml
       - id: check-toml
       - id: check-added-large-files

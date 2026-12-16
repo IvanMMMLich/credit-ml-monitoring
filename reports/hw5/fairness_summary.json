@@ -1,0 +1,62 @@
+{
+  "order": "male - female",
+  "caveat": "Различия описательны; размеры групп невелики, вывод о дискриминации по одним лишь различиям не делается",
+  "group_sizes": {
+    "clean": {
+      "male": 204,
+      "female": 96
+    },
+    "drift": {
+      "male": 123,
+      "female": 57
+    }
+  },
+  "clean": {
+    "groups": {
+      "male": {
+        "n": 204,
+        "actual_good": 147,
+        "actual_bad": 57,
+        "selection_rate": 0.8088235294117647,
+        "tpr": 0.9047619047619048,
+        "fpr": 0.5614035087719298,
+        "f1": 0.8525641025641026
+      },
+      "female": {
+        "n": 96,
+        "actual_good": 63,
+        "actual_bad": 33,
+        "selection_rate": 0.78125,
+        "tpr": 0.9047619047619048,
+        "fpr": 0.5454545454545454,
+        "f1": 0.8260869565217391
+      }
+    },
+    "demographic_parity_difference": 0.02757352941176472,
+    "equal_opportunity_difference": 0.0
+  },
+  "drift": {
+    "groups": {
+      "male": {
+        "n": 123,
+        "actual_good": 66,
+        "actual_bad": 57,
+        "selection_rate": 0.7560975609756098,
+        "tpr": 0.9090909090909091,
+        "fpr": 0.5789473684210527,
+        "f1": 0.7547169811320754
+      },
+      "female": {
+        "n": 57,
+        "actual_good": 24,
+        "actual_bad": 33,
+        "selection_rate": 0.7192982456140351,
+        "tpr": 0.9166666666666666,
+        "fpr": 0.5757575757575758,
+        "f1": 0.676923076923077
+      }
+    },
+    "demographic_parity_difference": 0.03679931536157466,
+    "equal_opportunity_difference": -0.007575757575757569
+  }
+}

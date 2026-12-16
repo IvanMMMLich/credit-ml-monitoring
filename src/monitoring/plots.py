@@ -366,3 +366,71 @@ def plot_eda_numeric(train_df: pd.DataFrame, path: Path) -> None:
     fig.tight_layout(rect=(0, 0, 1, 0.90), w_pad=3.5, h_pad=3.5)
     fig.savefig(path, dpi=180)
     plt.close(fig)
+
+
+FAIRNESS_METRICS = (
+    ("selection_rate", "Selection rate"),
+    ("tpr", "TPR"),
+    ("fpr", "FPR"),
+)
+FAIRNESS_PANEL_TITLES = {"clean": "Чистый current", "drift": "Дрейфовый current"}
+
+
+def plot_fairness(panels: dict, path: Path, caveat: str) -> None:
+    """Сгруппированные столбцы fairness-метрик по полу для чистых и дрейфовых данных."""
+    fig, axes = plt.subplots(1, 2, figsize=(13, 6))
+    for ax, (name, (groups, disparities, n)) in zip(axes, panels.items(), strict=True):
+        x = np.arange(len(FAIRNESS_METRICS))
+        width = 0.38
+        male_values = [groups["male"][key] for key, _ in FAIRNESS_METRICS]
+        female_values = [groups["female"][key] for key, _ in FAIRNESS_METRICS]
+        bars_male = ax.bar(x - width / 2, male_values, width, label="male", color=COLOR_PRIMARY)
+        bars_female = ax.bar(x + width / 2, female_values, width, label="female", color=COLOR_DRIFT)
+        for bars in (bars_male, bars_female):
+            for bar in bars:
+                height = bar.get_height()
+                ax.annotate(
+                    f"{height:.3f}",
+                    xy=(bar.get_x() + bar.get_width() / 2, height),
+                    xytext=(0, 3),
+                    textcoords="offset points",
+                    ha="center",
+                    va="bottom",
+                    fontsize=11,
+                    color=COLOR_TITLE,
+                )
+        ax.set_xticks(x, [label for _, label in FAIRNESS_METRICS], fontsize=12)
+        ax.set_ylim(0, 1.15)
+        ax.set_yticks([0, 0.25, 0.5, 0.75, 1.0])
+        ax.set_title(
+            f"{FAIRNESS_PANEL_TITLES[name]} (n={n})",
+            fontsize=14,
+            color=COLOR_TITLE,
+            fontweight="bold",
+            pad=32,
+        )
+        ax.text(
+            0.5,
+            1.02,
+            f"DP diff (male−female): {disparities['demographic_parity_difference']:+.3f};"
+            f"  EO diff: {disparities['equal_opportunity_difference']:+.3f}",
+            transform=ax.transAxes,
+            ha="center",
+            fontsize=10.5,
+            color=COLOR_TEXT,
+        )
+        ax.legend(
+            fontsize=12, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.08), ncol=2
+        )
+        _style_ax(ax)
+    fig.suptitle(
+        "Fairness по полу: male vs female",
+        fontsize=17,
+        color=COLOR_TITLE,
+        fontweight="bold",
+        y=0.99,
+    )
+    fig.text(0.5, 0.02, caveat, ha="center", fontsize=10.5, color=COLOR_TEXT)
+    fig.tight_layout(rect=(0, 0.06, 1, 0.93))
+    fig.savefig(path, dpi=180)
+    plt.close(fig)

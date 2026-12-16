@@ -59,6 +59,17 @@ poetry run python -m src.drift.evidently_reports
 вердикт в сводке — поле `dataset_drift_detected` (сравнение `share >= порог`,
 семантика evidently).
 
+## Fairness-анализ
+
+```bash
+poetry run python -m src.monitoring.fairness
+```
+
+Требует модель `models/catboost_v1.cbm` (артефакт `train_baseline`).
+Отчёты: `reports/hw5/fairness.csv`, `fairness_summary.json`, `fairness.png`.
+Различия считаются в порядке male − female; различия описательны и не являются
+выводом о дискриминации.
+
 ## Конфигурация
 
 - Параметры проекта — в `config.yaml`.
