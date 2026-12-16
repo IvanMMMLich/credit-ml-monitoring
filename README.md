@@ -70,6 +70,30 @@ poetry run python -m src.monitoring.fairness
 Различия считаются в порядке male − female; различия описательны и не являются
 выводом о дискриминации.
 
+## Демонстрация алерта ModelF1Low (Prometheus)
+
+Подготовка артефактов (`data/raw/` и `models/` не в Git):
+
+```bash
+poetry run python -m src.monitoring.train_baseline
+```
+
+Запуск сервисов `monitor` (порт 8000) и `prometheus` (порт 9090):
+
+```bash
+docker compose up -d --build
+```
+
+Проверка экспорта:
+
+```bash
+curl -s localhost:8000/metrics | grep model_f1
+```
+
+UI Prometheus и состояние алерта: http://localhost:9090/alerts.
+Тайминги демонстрации: scrape/evaluation 5s; фаза clean 30s; `for` алерта 20s;
+фаза drift 60s; полный цикл ~90s. Остановка: `docker compose down`.
+
 ## Конфигурация
 
 - Параметры проекта — в `config.yaml`.

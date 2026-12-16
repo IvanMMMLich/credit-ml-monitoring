@@ -1,0 +1,22 @@
+services:
+  monitor:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data/raw:/app/data/raw:ro
+      - ./models:/app/models:ro
+      - ./config.yaml:/app/config.yaml:ro
+    environment:
+      DEMO_CLEAN_SECONDS: "30"
+      DEMO_DRIFT_SECONDS: "60"
+      PYTHONUNBUFFERED: "1"
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./alert_rules.yml:/etc/prometheus/alert_rules.yml:ro
+    depends_on:
+      - monitor

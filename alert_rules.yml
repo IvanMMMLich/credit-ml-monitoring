@@ -1,0 +1,11 @@
+groups:
+  - name: model_f1
+    rules:
+      - alert: ModelF1Low
+        expr: model_f1_score < model_f1_threshold
+        for: 20s
+        labels:
+          severity: warning
+        annotations:
+          summary: "F1 модели ниже порога ModelF1Low"
+          description: "model_f1_score={{ $value }} ниже model_f1_threshold в течение 20s."
