@@ -137,6 +137,56 @@ Stage = Production; внутри — параметры (`model_fingerprint`, `r
 База (`mlflow.db`) и артефакты (`mlruns/`) хранятся локально в корне проекта и
 не попадают в Git (см. `.gitignore`).
 
+## Airflow: DAG проверки дрейфа (шаг 7)
+
+DAG `drift_retrain` проверяет дрейф числовых признаков (PSI по 10 квантильным
+бинам reference, KS-тест — диагностика) и ветвится по результату:
+
+```text
+load_data → check_drift → branch_on_drift → {no_drift_end | retrain_automl}
+```
+
+Дрейф фиксируется, если PSI хотя бы одного числового признака строго больше
+порога `drift.psi_threshold` (0.2 в `config.yaml`). `retrain_automl` —
+временный EmptyOperator-маркер (PyCaret подключается на следующем шаге).
+Вариант current выбирается параметром запуска: `clean` (чистый current) или
+`drifted` (результат `simulate_drift`), по умолчанию `drifted`.
+
+Airflow запускается только в Docker (образ `apache/airflow:2.10.5-python3.11`
++ закреплённые пакеты из `Dockerfile.airflow`; в Poetry его нет), standalone:
+SQLite + SequentialExecutor, webserver и scheduler в одном контейнере.
+
+Подготовка (один раз): переменные Airflow в `.env` (см. `.env.example`) и
+пустой файл базы `airflow.db` (без него Docker создаст каталог вместо файла):
+
+```bash
+touch airflow.db
+docker compose up -d --build airflow
+```
+
+Вход в UI: http://localhost:8080, логин и пароль — `AIRFLOW_ADMIN_USER` и
+`AIRFLOW_ADMIN_PASSWORD` из `.env`. Примеры DAG отключены.
+
+Ручной запуск сценария: UI → DAG `drift_retrain` → **Trigger DAG w/ config** →
+в поле `Conf` указать `{"variant": "clean"}` или `{"variant": "drifted"}`
+(по умолчанию `drifted`). Ключи conf верхнего уровня переопределяют параметры
+DAG (`core.dag_run_conf_overrides_params = True`). Оба сценария запускаются из
+UI без изменения кода. Расписание — `@daily`.
+
+Результаты каждого запуска сохраняются в `reports/hw4/`:
+
+- `drift_<variant>_summary.json` — variant, размеры reference/current,
+  `psi_threshold`, максимальный PSI и признак, список признаков с PSI > 0.2,
+  `drift_detected`, выбранная ветка;
+- `drift_<variant>_features.csv` — по каждому числовому признаку: PSI,
+  KS statistic, KS p-value, превышение порога.
+
+Остановка Airflow:
+
+```bash
+docker compose stop airflow
+```
+
 ## Документация ДЗ 5
 
 - [Отчёт ДЗ 5](docs/hw5_report.md) — данные, метрики, дрейф, fairness, мониторинг, ограничения;

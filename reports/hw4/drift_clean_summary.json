@@ -1,0 +1,11 @@
+{
+  "variant": "clean",
+  "n_reference": 700,
+  "n_current": 300,
+  "psi_threshold": 0.2,
+  "max_psi": 0.038998457267476444,
+  "max_psi_feature": "duration",
+  "drifted_features": [],
+  "drift_detected": false,
+  "branch": "no_drift_end"
+}

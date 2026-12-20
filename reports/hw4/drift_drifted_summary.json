@@ -1,0 +1,13 @@
+{
+  "variant": "drifted",
+  "n_reference": 700,
+  "n_current": 180,
+  "psi_threshold": 0.2,
+  "max_psi": 1.0078850144186116,
+  "max_psi_feature": "age",
+  "drifted_features": [
+    "age"
+  ],
+  "drift_detected": true,
+  "branch": "retrain_automl"
+}

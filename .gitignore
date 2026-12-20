@@ -12,3 +12,7 @@ logs/
 *.log
 mlruns/
 mlflow.db
+airflow.db
+airflow.cfg
+webserver_config.py
+airflow-webserver.pid

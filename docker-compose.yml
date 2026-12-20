@@ -57,3 +57,44 @@ services:
       - MLFLOW_EXPERIMENT_NAME=credit-ml-monitoring
       - PYTHONUNBUFFERED=1
     command: python -m src.registry.register_model
+  airflow:
+    # Локальный standalone Airflow 2.10.5 (шаг 7): webserver + scheduler в одном
+    # контейнере, SQLite + SequentialExecutor, без PostgreSQL/Redis/Celery.
+    # airflow.db должен существовать как файл до первого запуска (touch airflow.db),
+    # иначе Docker создаст каталог и sqlite не запустится (как с mlflow.db).
+    build:
+      context: .
+      dockerfile: Dockerfile.airflow
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./dags:/opt/airflow/dags
+      - ./src:/opt/airflow/src
+      - ./data/raw:/opt/airflow/data/raw:ro
+      - ./config.yaml:/opt/airflow/config.yaml:ro
+      - ./reports:/opt/airflow/reports
+      - ./logs:/opt/airflow/logs
+      - ./airflow.db:/opt/airflow/airflow.db
+    environment:
+      - AIRFLOW__CORE__EXECUTOR=SequentialExecutor
+      - AIRFLOW__DATABASE__SQL_ALCHEMY_CONN=sqlite:////opt/airflow/airflow.db
+      - AIRFLOW__CORE__LOAD_EXAMPLES=False
+      - AIRFLOW__CORE__DAGS_FOLDER=/opt/airflow/dags
+      - AIRFLOW__LOGGING__BASE_LOG_FOLDER=/opt/airflow/logs
+      - AIRFLOW__WEBSERVER__WORKERS=1
+      - AIRFLOW__WEBSERVER__SECRET_KEY=${AIRFLOW_WEBSERVER_SECRET_KEY:-change-me}
+      # Логин и пароль администратора UI передаются через .env (см. .env.example).
+      - AIRFLOW_ADMIN_USER=${AIRFLOW_ADMIN_USER:-admin}
+      - AIRFLOW_ADMIN_PASSWORD=${AIRFLOW_ADMIN_PASSWORD:-change-me}
+      # Чтобы DAG импортировал src.common/src.drift из смонтированного /opt/airflow/src.
+      - PYTHONPATH=/opt/airflow
+    command:
+      - bash
+      - -c
+      - |
+        set -e
+        airflow db migrate
+        airflow users create --role Admin --username "$$AIRFLOW_ADMIN_USER" --password "$$AIRFLOW_ADMIN_PASSWORD" --firstname Admin --lastname Admin --email admin@example.com || true
+        airflow scheduler &
+        airflow webserver --port 8080 &
+        wait
