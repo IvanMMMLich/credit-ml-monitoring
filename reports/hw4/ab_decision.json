@@ -1,0 +1,34 @@
+{
+  "recommendation": "keep_A",
+  "rule": "promote_B только если одновременно accuracy_B > accuracy_A, primary_p_value < alpha, F1_B >= F1_A, cost_B <= cost_A; иначе keep_A",
+  "alpha": 0.05,
+  "conditions": {
+    "accuracy_B > accuracy_A": false,
+    "primary_p_value < 0.05": false,
+    "F1_B >= F1_A": false,
+    "cost_B <= cost_A": false
+  },
+  "primary_p_value": 0.4482876168658806,
+  "significant": false,
+  "conclusion": "Основной тест: p-value = 0.4483 >= 0.05 — данных недостаточно для подтверждения преимущества модели B над моделью A. Различие в доле правильных ответов статистически незначимо; это НЕ означает, что модели одинаковы.",
+  "savings_b_vs_a": -7,
+  "promotion_requires_separate_confirmation": true,
+  "cost_units": {
+    "fp": 5,
+    "fn": 1,
+    "note": "условные единицы потерь, не фактическая выручка"
+  },
+  "limitations": [
+    "Всего 72 наблюдения (по 36 на группу) — маленькая выборка, низкая статистическая мощность.",
+    "Дрейф синтетический (simulate_drift), а не реальный продукционный дрейф.",
+    "Учебная симуляция на A/B holdout, а не реальный трафик.",
+    "Стоимость ошибок — условные единицы потерь (FP=5, FN=1), а не фактическая выручка.",
+    "Вывод «данных недостаточно» при незначимости не означает, что модели одинаковы."
+  ],
+  "mlflow": {
+    "stages_changed": false,
+    "model_a": "credit_g_model v1 Production",
+    "model_b": "credit_g_model v2 Staging"
+  },
+  "generated_at": "2026-12-20T19:00:09+00:00"
+}

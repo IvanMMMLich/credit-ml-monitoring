@@ -1,0 +1,4 @@
+group,n,conversion_rate,fp,fn,total_cost,cost_per_request
+A,36,0.722222,8,2,42,1.166667
+B,36,0.583333,9,4,49,1.361111
+savings_B_vs_A (cost_A - cost_B),,,,,-7,
