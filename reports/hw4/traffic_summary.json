@@ -1,0 +1,20 @@
+{
+  "n_sent": 72,
+  "n_success": 72,
+  "n_errors": 0,
+  "errors": [],
+  "traffic_b": 0.5,
+  "group_counts": {
+    "A": 36,
+    "B": 36
+  },
+  "group_shares": {
+    "A": 0.5,
+    "B": 0.5
+  },
+  "model_name": "credit_g_model",
+  "version_a": "1",
+  "version_b": "2",
+  "ground_truth_path": "logs/ab_ground_truth.csv",
+  "request_log_path": "logs/ab_requests.csv"
+}

@@ -234,6 +234,98 @@ UI без изменения кода. Расписание — `@daily`.
 docker compose stop airflow
 ```
 
+## A/B-роутер (ab-api) и симуляция трафика (шаг 9)
+
+Flask-сервис `ab-api` загружает две версии зарегистрированной модели
+`credit_g_model` из MLflow Registry (Production — модель A, Staging — модель B)
+и детерминированно маршрутизирует трафик между ними по SHA256(user_id). Доля
+трафика B меняется на лету через `POST /config` без перезапуска. Стадии MLflow
+сервис не изменяет (только чтение Registry).
+
+### Запуск ab-api
+
+```bash
+docker compose up -d --build ab-api
+```
+
+Сервис доступен на http://localhost:5050 (поднят MLflow: `docker compose up -d mlflow`).
+Модели загружаются из общего `mlruns` при старте; если стадия Production или
+Staging отсутствует либо неоднозначна, сервис честно завершается с понятной
+ошибкой, а не работает с одной моделью вместо двух.
+
+### API
+
+- `GET /health` — status, имя модели, версии A/B, текущая доля `traffic_b`.
+- `POST /predict` — предсказание по пользователю. Вход: `user_id` и 20 исходных
+  признаков credit-g (`target` и `sex` не принимаются). Маршрутизация детерминирована
+  по SHA256(user_id): при фиксированной доле один пользователь всегда в одной группе.
+- `POST /config` — смена доли трафика B (`traffic_b`, число от 0 до 1) без перезапуска.
+
+Пример запроса `/predict` (без секретов):
+
+```bash
+curl -X POST http://localhost:5050/predict \
+  -H "Content-Type: application/json" \
+  -d '{
+    "user_id": "user-123",
+    "features": {
+      "checking_status": "< 0", "duration": 12, "credit_history": "critical",
+      "purpose": "car", "credit_amount": 1000, "savings_status": "< 100",
+      "employment": "employed", "installment_commitment": 2,
+      "personal_status": "male div/dep/mar", "other_parties": "none",
+      "residence_since": 2, "property_magnitude": "real estate", "age": 35,
+      "other_payment_plans": "none", "housing": "own", "existing_credits": 1,
+      "job": "skilled", "num_dependents": 1, "own_telephone": "none",
+      "foreign_worker": "yes"
+    }
+  }'
+```
+
+Ответ: `request_id`, `user_id`, `group` (A/B), `model_version`, `prediction`,
+`probability_good`, `traffic_b`. Ошибка входа (пропущенные/лишние признаки,
+`target`/`sex`, невалидная доля) возвращает 400 с понятным сообщением.
+
+Смена доли трафика B:
+
+```bash
+curl -X POST http://localhost:5050/config \
+  -H "Content-Type: application/json" -d '{"traffic_b": 0.5}'
+```
+
+### Симуляция трафика
+
+`scripts/simulate_traffic.py` берёт независимый A/B holdout после `simulate_drift`
+(72 записи через существующие `data.split_retrain_ab` и `drift_sim.simulate_drift`),
+формирует стабильный `user_id` для каждой записи и отправляет только `user_id` и
+20 признаков (`target` и `sex` в API не передаются). Модели не дублируются и не
+дообучаются, retrain-набор не изменяется.
+
+```bash
+# зафиксировать фазу 0.50 и прогнать симуляцию
+curl -X POST http://localhost:5050/config \
+  -H "Content-Type: application/json" -d '{"traffic_b": 0.5}'
+poetry run python -m scripts.simulate_traffic
+```
+
+### Логи и результаты
+
+- `logs/ab_requests.csv` — лог запросов (пишет ab-api): timestamp, request_id,
+  user_id, group, model_version, `traffic_b`, 20 признаков, prediction,
+  probability_good. Истинного `target` в этом логе НЕТ.
+- `logs/ab_ground_truth.csv` — истинные ответы отдельно (пишет симуляция):
+  request_id, user_id, target.
+- `reports/hw4/traffic_summary.json` — сводка прогона: число отправленных и
+  успешных запросов, ошибки, `traffic_b`, количество и доля A/B, версии моделей,
+  пути к логам.
+
+### Выбор фазы 0.50 для A/B-анализа
+
+В каждый лог записывается `traffic_b`, поэтому фазы 0.30 и 0.50 разделяются.
+Для A/B-анализа берутся только записи с `traffic_b == 0.5` (чётко обозначенная
+фаза) и соединяются с `logs/ab_ground_truth.csv` по `request_id`. При смене доли
+группа пользователя может измениться — это допустимо; в анализ попадает только
+фаза 0.50. Фактические доли A/B показываются как есть, без подгонки.
+
 ## Документация ДЗ 5
 
 - [Отчёт ДЗ 5](docs/hw5_report.md) — данные, метрики, дрейф, fairness, мониторинг, ограничения;

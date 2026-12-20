@@ -57,6 +57,26 @@ services:
       - MLFLOW_EXPERIMENT_NAME=credit-ml-monitoring
       - PYTHONUNBUFFERED=1
     command: python -m src.registry.register_model
+  ab-api:
+    # Flask A/B-роутер (шаг 9): загружает модель A (Production) и B (Staging) из
+    # MLflow Registry и детерминированно маршрутизирует трафик по SHA256(user_id).
+    # Использует основной образ проекта (в нём pycaret/mlflow/catboost/flask).
+    build: .
+    ports:
+      - "5050:5050"
+    volumes:
+      # Общая файловая система артефактов MLflow — загрузка моделей из Registry.
+      - ./mlruns:/mlflow/mlruns
+      # Запись лога запросов logs/ab_requests.csv.
+      - ./logs:/app/logs
+      # Имя модели и начальная доля трафика B (только чтение).
+      - ./config.yaml:/app/config.yaml:ro
+    environment:
+      - MLFLOW_TRACKING_URI=http://mlflow:5000
+      - PYTHONUNBUFFERED=1
+    depends_on:
+      - mlflow
+    command: python -m src.ab.app
   airflow:
     # Локальный standalone Airflow 2.10.5 (шаг 7): webserver + scheduler в одном
     # контейнере, SQLite + SequentialExecutor, без PostgreSQL/Redis/Celery.
