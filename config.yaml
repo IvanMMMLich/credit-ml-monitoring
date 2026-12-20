@@ -26,3 +26,6 @@ monitoring:
 
 mlflow:
   registered_model_name: credit_g_model
+  # Минимальный F1 кандидата для перевода новой версии в Staging (шаг 8).
+  # Значение согласовано: порог алерта Prometheus ModelF1Low (baseline F1 0.8444 × 0.9).
+  min_f1_staging: 0.76

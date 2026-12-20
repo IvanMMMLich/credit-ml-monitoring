@@ -153,6 +153,8 @@ def save_reports(
     reports_dir.mkdir(parents=True, exist_ok=True)
     summary_path = reports_dir / f"drift_{variant}_summary.json"
     features_path = reports_dir / f"drift_{variant}_features.csv"
-    summary_path.write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+    summary_path.write_text(
+        json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
     metrics.to_csv(features_path, index=False)
     return summary_path, features_path

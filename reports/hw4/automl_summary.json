@@ -1,0 +1,16 @@
+{
+  "best_model_class": "LogisticRegression",
+  "best_model_alias": "lr",
+  "cv_f1": 0.8127,
+  "holdout_f1": 0.8231884057971014,
+  "min_f1_staging": 0.76,
+  "staging_threshold_passed": true,
+  "n_reference": 700,
+  "n_retrain_drifted": 108,
+  "n_train": 808,
+  "train_fingerprint": "5a26393dbb808a34a4f6b55c9d3c2be8b572e00ab266dc204d1a9fb8cd2eec13",
+  "model_path": "/opt/airflow/models/automl_b.pkl",
+  "model_fingerprint": "0f7fba8f972a86196d412aa78b552f2ad867b47929bbffb3f69d88652b7f71e0",
+  "session_id": 42,
+  "experiment_name": "credit_g_automl"
+}

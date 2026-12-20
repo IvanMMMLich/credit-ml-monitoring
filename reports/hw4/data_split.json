@@ -1,0 +1,43 @@
+{
+  "random_state": 42,
+  "n_reference": 700,
+  "n_current": 300,
+  "n_retrain_input": 180,
+  "n_ab_holdout": 120,
+  "n_retrain_drifted": 108,
+  "n_ab_drifted": 72,
+  "class_share": {
+    "current": {
+      "0": 0.3,
+      "1": 0.7
+    },
+    "retrain_input": {
+      "0": 0.3,
+      "1": 0.7
+    },
+    "ab_holdout": {
+      "0": 0.3,
+      "1": 0.7
+    },
+    "retrain_drifted": {
+      "0": 0.5,
+      "1": 0.5
+    },
+    "ab_drifted": {
+      "0": 0.5,
+      "1": 0.5
+    }
+  },
+  "fingerprints": {
+    "retrain_input": "e65cc55e90d2432d51390e77a7b7a3b57bd598d65b3166487a5e17b542d72404",
+    "ab_holdout": "5fce51e0d9493bd445bbfb37cc2582f467d288252be0554e278070502108b19d",
+    "retrain_drifted": "838db33776de22e2c724c1ce9ce8a79a39fd502ba0a631cb96dfe8a03f599142",
+    "ab_drifted": "3959c2fdfc8cb6ef5a72cfddf9f4d859ffd94bd790e91a6e8d8c54baa587c63b"
+  },
+  "no_overlap": {
+    "retrain_vs_ab_clean": true,
+    "retrain_vs_ab_drifted": true,
+    "clean_overlap_indices": [],
+    "drifted_overlap_indices": []
+  }
+}

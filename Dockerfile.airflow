@@ -1,12 +1,23 @@
 FROM apache/airflow:2.10.5-python3.11
 
-# Пакеты для DAG проверки дрейфа; версии закреплены как в pyproject.toml проекта.
-# Airflow устанавливается только здесь и намеренно отсутствует в Poetry/pyproject.toml.
-# pip выполняется от пользователя airflow (по умолчанию в образе) — образ
-# apache/airflow запрещает установку пакетов от root.
+# Пакеты для DAG проверки дрейфа и переобучения PyCaret; версии закреплены
+# как в pyproject.toml проекта. Airflow и PyCaret/MLflow намеренно отсутствуют
+# в Poetry/pyproject.toml. pip выполняется от пользователя airflow (по умолчанию
+# в образе) — образ apache/airflow запрещает установку пакетов от root.
 RUN pip install --no-cache-dir \
     "numpy==1.26.4" \
     "pandas==2.1.4" \
     "scipy==1.11.4" \
     "scikit-learn==1.4.2" \
-    "pyyaml==6.0.5"
+    "pyyaml==6.0.5" \
+    "pycaret==3.3.2" \
+    "mlflow==2.22.5"
+
+# libgomp1 (OpenMP runtime) — системная зависимость модельных библиотек PyCaret
+# (lightgbm/xgboost/catboost/scikit-learn); как в основном Dockerfile проекта.
+# Слой добавлен после pip, чтобы не сбрасывать кэш установки пакетов.
+USER root
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
+USER airflow

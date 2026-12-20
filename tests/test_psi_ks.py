@@ -122,3 +122,13 @@ def test_save_reports_writes_json_and_csv(tmp_path):
         "ks_p_value",
         "psi_exceeds",
     ]
+
+
+def test_save_reports_json_ends_with_single_newline(tmp_path):
+    reference = pd.DataFrame({"age": np.arange(100.0)})
+    current = pd.DataFrame({"age": np.arange(100.0) + 5})
+    summary, metrics = psi_ks.run_variant(reference, current, "clean", threshold=0.2)
+    summary_path, _ = psi_ks.save_reports("clean", summary, metrics, reports_dir=tmp_path)
+    text = summary_path.read_text(encoding="utf-8")
+    assert text.endswith("\n")
+    assert not text.endswith("\n\n")

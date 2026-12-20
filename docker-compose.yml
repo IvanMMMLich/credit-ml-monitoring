@@ -75,6 +75,10 @@ services:
       - ./reports:/opt/airflow/reports
       - ./logs:/opt/airflow/logs
       - ./airflow.db:/opt/airflow/airflow.db
+      # Общая файловая система артефактов MLflow (тот же volume, что у сервера mlflow).
+      - ./mlruns:/mlflow/mlruns
+      # Запись модели B (models/automl_b.pkl) в общий каталог проекта.
+      - ./models:/opt/airflow/models
     environment:
       - AIRFLOW__CORE__EXECUTOR=SequentialExecutor
       - AIRFLOW__DATABASE__SQL_ALCHEMY_CONN=sqlite:////opt/airflow/airflow.db
@@ -88,6 +92,8 @@ services:
       - AIRFLOW_ADMIN_PASSWORD=${AIRFLOW_ADMIN_PASSWORD:-change-me}
       # Чтобы DAG импортировал src.common/src.drift из смонтированного /opt/airflow/src.
       - PYTHONPATH=/opt/airflow
+      # Внутренний адрес сервера MLflow в сети docker compose (регистрация модели B).
+      - MLFLOW_TRACKING_URI=http://mlflow:5000
     command:
       - bash
       - -c

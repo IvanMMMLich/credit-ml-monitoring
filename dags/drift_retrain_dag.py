@@ -1,12 +1,15 @@
 """DAG drift_retrain: проверка дрейфа PSI/KS и ветвление сценариев.
 
 Цепочка: load_data → check_drift → branch_on_drift →
-{no_drift_end | retrain_automl}.
+{no_drift_end | retrain_automl → register_staging}.
 
 Вариант current (clean/drifted) выбирается параметром ручного запуска DAG,
 по умолчанию drifted; оба сценария запускаются из UI без правки кода.
-retrain_automl — временный EmptyOperator-маркер: PyCaret и регистрация
-модели B подключаются на следующем шаге.
+
+clean — завершается через no_drift_end, PyCaret не запускается.
+drifted — реальное переобучение (retrain_automl: PyCaret по reference+retrain
+drifted, A/B holdout не используется) и регистрация кандидата в Staging
+(register_staging), если holdout F1 >= mlflow.min_f1_staging.
 """
 
 import logging
@@ -65,6 +68,36 @@ def branch_on_drift(ti, **context) -> str:
     return summary["branch"]
 
 
+def retrain_automl_task(**context) -> dict:
+    """Реальное переобучение PyCaret (drifted). PyCaret импортируется лениво,
+    чтобы парсинг DAG не замедлялся. A/B holdout в переобучение не попадает."""
+    from src.automl import retrain
+
+    summary = retrain.retrain()
+    log.info(
+        "retrain_automl: best=%s (%s), cv_f1=%.4f, holdout_f1=%.4f, n_train=%d,"
+        " порог Staging=%.2f, пройден=%s",
+        summary["best_model_class"],
+        summary["best_model_alias"],
+        summary["cv_f1"],
+        summary["holdout_f1"],
+        summary["n_train"],
+        summary["min_f1_staging"],
+        summary["staging_threshold_passed"],
+    )
+    return summary
+
+
+def register_staging_task(**context) -> dict:
+    """Идемпотентная регистрация кандидата в Staging (по отпечатку модели и набора)."""
+    from src.registry import register_staging
+
+    summary = context["ti"].xcom_pull(task_ids="retrain_automl")
+    result = register_staging.register_candidate(summary)
+    log.info("register_staging: %s", result["message"])
+    return result
+
+
 with DAG(
     dag_id="drift_retrain",
     description="Проверка дрейфа PSI/KS и ветвление clean/retrain",
@@ -89,6 +122,14 @@ with DAG(
         python_callable=branch_on_drift,
     )
     no_drift_end = EmptyOperator(task_id="no_drift_end")
-    retrain_automl = EmptyOperator(task_id="retrain_automl")
+    retrain_automl = PythonOperator(
+        task_id="retrain_automl",
+        python_callable=retrain_automl_task,
+    )
+    register_staging = PythonOperator(
+        task_id="register_staging",
+        python_callable=register_staging_task,
+    )
 
     load_data >> check_drift >> branch_on_drift_task >> [no_drift_end, retrain_automl]
+    retrain_automl >> register_staging

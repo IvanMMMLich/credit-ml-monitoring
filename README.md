@@ -137,20 +137,75 @@ Stage = Production; внутри — параметры (`model_fingerprint`, `r
 База (`mlflow.db`) и артефакты (`mlruns/`) хранятся локально в корне проекта и
 не попадают в Git (см. `.gitignore`).
 
-## Airflow: DAG проверки дрейфа (шаг 7)
+## Airflow: DAG проверки дрейфа и переобучения (шаги 7-8)
 
 DAG `drift_retrain` проверяет дрейф числовых признаков (PSI по 10 квантильным
 бинам reference, KS-тест — диагностика) и ветвится по результату:
 
 ```text
-load_data → check_drift → branch_on_drift → {no_drift_end | retrain_automl}
+load_data → check_drift → branch_on_drift → {no_drift_end | retrain_automl → register_staging}
 ```
 
 Дрейф фиксируется, если PSI хотя бы одного числового признака строго больше
-порога `drift.psi_threshold` (0.2 в `config.yaml`). `retrain_automl` —
-временный EmptyOperator-маркер (PyCaret подключается на следующем шаге).
+порога `drift.psi_threshold` (0.2 в `config.yaml`).
 Вариант current выбирается параметром запуска: `clean` (чистый current) или
 `drifted` (результат `simulate_drift`), по умолчанию `drifted`.
+
+- **clean** — завершается через `no_drift_end`, PyCaret не запускается.
+- **drifted** — `retrain_automl` реально переобучает модель через PyCaret,
+  затем `register_staging` регистрирует кандидата в MLflow Registry.
+
+### Переобучение (retrain_automl) и наборы retrain / A-B
+
+Существующий `current=300` дополнительно делится стратифицированно
+(`data.split_retrain_ab`, `random_state=42`) на:
+
+- **180 строк** — вход для drift/retrain; после `simulate_drift` → **108**;
+- **120 строк** — независимый **A/B holdout**; после `simulate_drift` → **72**.
+
+Наборы не пересекаются, строки не дублируются, исходный DataFrame не меняется.
+A/B holdout в переобучение не передаётся — он для последующего A/B-тестирования.
+
+`retrain_automl` объединяет `reference=700` и `retrain drifted=108` (итого 808)
+и запускает PyCaret: `setup(target="target", session_id=42,
+log_experiment=True, experiment_name="credit_g_automl", html=False,
+verbose=False, n_jobs=1)` → `compare_models(sort="F1")` → `finalize_model` →
+`save_model` в `models/automl_b.pkl`. Лучшая модель выбирается по F1.
+
+Метрика для порога Staging — **holdout F1** лучшей модели на внутреннем 30%
+holdout PyCaret (модель отобрана на 70%, holdout в обучении не участвовал).
+
+### Регистрация модели B (register_staging)
+
+Кандидат (sklearn-pipeline из PyCaret) логируется через `mlflow.sklearn`
+(флейвор, который впоследствии сможет загрузить Flask) и регистрируется как
+новая версия `credit_g_model`. Перевод в **Staging** выполняется, если
+holdout F1 ≥ `mlflow.min_f1_staging` (0.76 в `config.yaml` — согласован с
+порогом алерта Prometheus `ModelF1Low`); иначе версия создаётся, но в Staging
+не переводится (честный результат в логе). Версия 1 (Production) и Archived
+не изменяются (`archive_existing_versions=False`).
+
+**Идемпотентность:** отпечаток = SHA-256(байты `models/automl_b.pkl` +
+отпечаток обучающего набора). Повторный запуск с теми же данными и моделью
+находит существующую версию с тем же отпечатком и не создаёт новую.
+
+### Результаты
+
+В `reports/hw4/`:
+
+- `drift_<variant>_summary.json` — variant, размеры reference/current,
+  `psi_threshold`, максимальный PSI и признак, список признаков с PSI > 0.2,
+  `drift_detected`, выбранная ветка; `drift_<variant>_features.csv` — по
+  каждому числовому признаку: PSI, KS statistic, KS p-value, превышение порога;
+- `data_split.json` — размеры наборов, `random_state`, доли классов,
+  отпечатки, подтверждение отсутствия пересечения retrain/A-B;
+- `automl_models.csv` — таблица `compare_models` (leaderboard PyCaret);
+- `automl_summary.json` — лучший класс модели, F1 кросс-валидации, holdout F1,
+  размеры данных, отпечатки модели и обучающего набора.
+
+Модель — в `models/automl_b.pkl`. Проверка Staging: MLflow UI
+(http://localhost:5001) → Models → `credit_g_model` → новая версия,
+Stage = Staging; Production остаётся у версии 1.
 
 Airflow запускается только в Docker (образ `apache/airflow:2.10.5-python3.11`
 + закреплённые пакеты из `Dockerfile.airflow`; в Poetry его нет), standalone:
@@ -172,14 +227,6 @@ docker compose up -d --build airflow
 (по умолчанию `drifted`). Ключи conf верхнего уровня переопределяют параметры
 DAG (`core.dag_run_conf_overrides_params = True`). Оба сценария запускаются из
 UI без изменения кода. Расписание — `@daily`.
-
-Результаты каждого запуска сохраняются в `reports/hw4/`:
-
-- `drift_<variant>_summary.json` — variant, размеры reference/current,
-  `psi_threshold`, максимальный PSI и признак, список признаков с PSI > 0.2,
-  `drift_detected`, выбранная ветка;
-- `drift_<variant>_features.csv` — по каждому числовому признаку: PSI,
-  KS statistic, KS p-value, превышение порога.
 
 Остановка Airflow:
 
