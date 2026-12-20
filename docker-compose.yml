@@ -20,3 +20,40 @@ services:
       - ./alert_rules.yml:/etc/prometheus/alert_rules.yml:ro
     depends_on:
       - monitor
+  mlflow:
+    # Серверного образа v2.22.5 на ghcr.io нет; ближайший в линии 2.22.x — v2.22.4.
+    # Клиент mlflow 2.22.5 (pyproject.toml) совместим с сервером 2.22.4.
+    image: ghcr.io/mlflow/mlflow:v2.22.4
+    ports:
+      # 5000 занят AirPlay Receiver на macOS, поэтому host-порт 5001.
+      - "5001:5000"
+    volumes:
+      # mlflow.db должен существовать как файл до первого запуска (touch mlflow.db),
+      # иначе Docker создаст каталог и sqlite не запустится. Оба пути в .gitignore.
+      - ./mlruns:/mlflow/mlruns
+      - ./mlflow.db:/mlflow/mlflow.db
+    command: >
+      mlflow server
+      --host 0.0.0.0
+      --port 5000
+      --backend-store-uri sqlite:////mlflow/mlflow.db
+      --default-artifact-root /mlflow/mlruns
+  register:
+    # Одноразовая регистрация модели A в MLflow Registry (на основе образа monitor:
+    # в нём уже есть mlflow 2.22.5, catboost и код проекта). Артефакты пишутся в
+    # /mlflow/mlruns — тот же volume, что у сервера mlflow, поэтому клиент и сервер
+    # разделяют файловую систему артефактов по одному пути.
+    # Запуск: docker compose run --rm register
+    build: .
+    depends_on:
+      - mlflow
+    volumes:
+      - ./data/raw:/app/data/raw:ro
+      - ./models:/app/models:ro
+      - ./config.yaml:/app/config.yaml:ro
+      - ./mlruns:/mlflow/mlruns
+    environment:
+      - MLFLOW_TRACKING_URI=http://mlflow:5000
+      - MLFLOW_EXPERIMENT_NAME=credit-ml-monitoring
+      - PYTHONUNBUFFERED=1
+    command: python -m src.registry.register_model

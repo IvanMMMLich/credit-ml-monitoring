@@ -23,3 +23,6 @@ ab_testing:
 
 monitoring:
   f1_drop_alert_pct: 10
+
+mlflow:
+  registered_model_name: credit_g_model

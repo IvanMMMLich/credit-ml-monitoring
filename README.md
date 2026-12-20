@@ -94,6 +94,49 @@ UI Prometheus и состояние алерта: http://localhost:9090/alerts.
 Тайминги демонстрации: scrape/evaluation 5s; фаза clean 30s; `for` алерта 20s;
 фаза drift 60s; полный цикл ~90s. Остановка: `docker compose down`.
 
+## Регистрация модели A в MLflow
+
+Базовая модель `models/catboost_v1.cbm` регистрируется в MLflow Model Registry
+как `credit_g_model` и переводится в стадию Production.
+
+Подготовка (один раз): локальный `.env` из `.env.example` и пустой файл базы
+`mlflow.db` (без него Docker создаст каталог вместо файла и sqlite не запустится):
+
+```bash
+cp .env.example .env
+touch mlflow.db
+```
+
+Запуск сервера MLflow (образ `ghcr.io/mlflow/mlflow:v2.22.4`, host-порт 5001,
+поскольку 5000 занят AirPlay Receiver на macOS; серверный образ v2.22.5 не
+публиковался, клиент mlflow 2.22.5 совместим с сервером 2.22.4):
+
+```bash
+docker compose up -d mlflow
+curl -s localhost:5001/health
+```
+
+Регистрация модели с фактическими baseline-метриками — одноразовый сервис
+`register` в Docker (подключается к серверу MLflow по внутреннему адресу
+`http://mlflow:5000`, артефакты пишет в общий volume `./mlruns`):
+
+```bash
+docker compose run --rm register
+```
+
+Скрипт идемпотентен: отпечаток файла модели (SHA-256) пишется в параметры run.
+При повторном запуске версия с тем же отпечатком не создаётся заново — если она
+уже в Production, печатается сообщение и выход без дублей; если на другой
+стадии — она переводится в Production. При изменении файла модели создаётся
+новая версия, а прежние Production-версии архивируются.
+
+Проверка в UI: http://localhost:5001 → Models → `credit_g_model` → версия 1,
+Stage = Production; внутри — параметры (`model_fingerprint`, `random_seed=42`)
+и метрики (f1 = 0.8444 и др.). Эксперимент: `credit-ml-monitoring`.
+
+База (`mlflow.db`) и артефакты (`mlruns/`) хранятся локально в корне проекта и
+не попадают в Git (см. `.gitignore`).
+
 ## Документация ДЗ 5
 
 - [Отчёт ДЗ 5](docs/hw5_report.md) — данные, метрики, дрейф, fairness, мониторинг, ограничения;
